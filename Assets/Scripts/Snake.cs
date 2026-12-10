@@ -63,6 +63,13 @@ public class Snake : MonoBehaviour
 
     private void ResetState()
     {
+        DatabaseManager database = FindFirstObjectByType<DatabaseManager>();
+
+        if (database != null)
+        {
+            database.SaveHighScore(score);
+        }
+
         for (int i = 1; i < segments.Count; i++)
         {
             Destroy(segments[i].gameObject);

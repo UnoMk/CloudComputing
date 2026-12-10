@@ -8,7 +8,7 @@ using Firebase.Auth;
 public class DatabaseManager : MonoBehaviour
 {
     public TMP_Text NameText;
-    public TMP_Text MoneyText;
+    public TMP_Text HighScoreText;
 
     private string userID;
     private DatabaseReference dbReference;
@@ -31,17 +31,6 @@ public class DatabaseManager : MonoBehaviour
         dbReference = FirebaseDatabase.GetInstance(
             "https://advanced-technology-5452a-default-rtdb.europe-west1.firebasedatabase.app/"
         ).RootReference;
-
-        if (FirebaseAuth.DefaultInstance.CurrentUser != null)
-        {
-            Debug.Log("Still logged in!");
-            Debug.Log("User UID: " +
-                FirebaseAuth.DefaultInstance.CurrentUser.UserId);
-        }
-        else
-        {
-            Debug.LogError("No authenticated user found!");
-        }
     }
 
     private void Awake()
@@ -84,6 +73,32 @@ public class DatabaseManager : MonoBehaviour
         }
     }
 
+    private IEnumerator GetHighScore()
+    {
+        var highScoreData = dbReference
+            .Child("users")
+            .Child(userID)
+            .Child("highScore")
+            .GetValueAsync();
+
+        yield return new WaitUntil(() => highScoreData.IsCompleted);
+
+        if (highScoreData.IsFaulted || highScoreData.IsCanceled)
+        {
+            Debug.LogError("Failed to load high score: " + highScoreData.Exception);
+            yield break;
+        }
+
+        int highScore = 0;
+
+        if (highScoreData.Result.Exists)
+        {
+            highScore = Convert.ToInt32(highScoreData.Result.Value);
+        }
+
+        HighScoreText.text = "High Score: " + highScore;
+    }
+
     public void GetUserInfo()
     {
         Debug.Log("GetUserInfo called. Current UID: " + userID);
@@ -98,7 +113,10 @@ public class DatabaseManager : MonoBehaviour
         {
             NameText.text = "Name: " + name;
         }));
+
+        StartCoroutine(GetHighScore());
     }
+
 
     public void SetUserID(string id)
     {
@@ -112,4 +130,96 @@ public class DatabaseManager : MonoBehaviour
         userID = null;
         NameText.text = "Name:";
     }
+
+    public void SaveHighScore(int score)
+{
+    if (auth.CurrentUser == null || string.IsNullOrEmpty(userID))
+    {
+        Debug.LogWarning("Cannot save score: no user logged in!");
+        return;
+    }
+
+    StartCoroutine(SaveHighScoreRoutine(score));
+}
+
+private IEnumerator SaveHighScoreRoutine(int score)
+{
+    var highScoreData = dbReference
+        .Child("users")
+        .Child(userID)
+        .Child("highScore")
+        .GetValueAsync();
+
+    yield return new WaitUntil(() => highScoreData.IsCompleted);
+
+    if (highScoreData.IsFaulted || highScoreData.IsCanceled)
+    {
+        Debug.LogError("Failed to retrieve existing high score.");
+        yield break;
+    }
+
+    int currentHighScore = 0;
+
+    if (highScoreData.Result.Exists)
+    {
+        currentHighScore = Convert.ToInt32(highScoreData.Result.Value);
+    }
+
+    if (score > currentHighScore)
+    {
+        var saveTask = dbReference
+            .Child("users")
+            .Child(userID)
+            .Child("highScore")
+            .SetValueAsync(score);
+
+        yield return new WaitUntil(() => saveTask.IsCompleted);
+
+        if (saveTask.IsFaulted || saveTask.IsCanceled)
+        {
+            Debug.LogError("Failed to save high score: " + saveTask.Exception);
+        }
+        else
+        {
+            Debug.Log("New high score saved: " + score);
+        }
+    }
+}
+
+public void LoadHighScore(Action<int> onCallback)
+{
+    if (auth.CurrentUser == null || string.IsNullOrEmpty(userID))
+    {
+        Debug.LogWarning("Cannot load score: no user logged in!");
+        return;
+    }
+
+    StartCoroutine(LoadHighScoreRoutine(onCallback));
+}
+
+private IEnumerator LoadHighScoreRoutine(Action<int> onCallback)
+{
+    var highScoreData = dbReference
+        .Child("users")
+        .Child(userID)
+        .Child("highScore")
+        .GetValueAsync();
+
+    yield return new WaitUntil(() => highScoreData.IsCompleted);
+
+    if (highScoreData.IsFaulted || highScoreData.IsCanceled)
+    {
+        Debug.LogError("Failed to load high score: " + highScoreData.Exception);
+        yield break;
+    }
+
+    int highScore = 0;
+
+    if (highScoreData.Result.Exists)
+    {
+        highScore = Convert.ToInt32(highScoreData.Result.Value);
+    }
+
+    onCallback?.Invoke(highScore);
+}
 }

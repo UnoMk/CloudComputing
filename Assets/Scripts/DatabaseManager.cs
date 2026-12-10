@@ -129,6 +129,7 @@ public class DatabaseManager : MonoBehaviour
     {
         userID = null;
         NameText.text = "Name:";
+        HighScoreText.text = "High Score:";
     }
 
     public void SaveHighScore(int score)

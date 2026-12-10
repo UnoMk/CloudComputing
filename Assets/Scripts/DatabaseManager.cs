@@ -31,6 +31,22 @@ public class DatabaseManager : MonoBehaviour
         dbReference = FirebaseDatabase.GetInstance(
             "https://advanced-technology-5452a-default-rtdb.europe-west1.firebasedatabase.app/"
         ).RootReference;
+
+        if (FirebaseAuth.DefaultInstance.CurrentUser != null)
+        {
+            Debug.Log("Still logged in!");
+            Debug.Log("User UID: " +
+                FirebaseAuth.DefaultInstance.CurrentUser.UserId);
+        }
+        else
+        {
+            Debug.LogError("No authenticated user found!");
+        }
+    }
+
+    private void Awake()
+    {
+        DontDestroyOnLoad(gameObject);
     }
 
     public IEnumerator GetName(Action<string> onCallback)

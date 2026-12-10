@@ -3,73 +3,97 @@ using UnityEngine;
 using TMPro;
 using System.Collections;
 using System;
+using Firebase.Auth;
 
 public class DatabaseManager : MonoBehaviour
 {
-    public TMP_InputField Name;
-    public TMP_InputField Passcode;
-
     public TMP_Text NameText;
     public TMP_Text MoneyText;
 
     private string userID;
     private DatabaseReference dbReference;
+    private FirebaseAuth auth;
 
     void Start()
     {
-        userID = SystemInfo.deviceUniqueIdentifier;
-        dbReference = FirebaseDatabase.GetInstance("https://advanced-technology-5452a-default-rtdb.europe-west1.firebasedatabase.app/").RootReference;
-    }
+        auth = FirebaseAuth.DefaultInstance;
 
-    public void CreateUser()
-    {
-        User newUser = new User(Name.text, int.Parse(Passcode.text));
+        if (auth.CurrentUser != null)
+        {
+            userID = auth.CurrentUser.UserId;
+            Debug.Log("Database using User ID: " + userID);
+        }
+        else
+        {
+            Debug.LogWarning("No user is logged in!");
+        }
 
-        string json = JsonUtility.ToJson(newUser);
-
-        dbReference.Child("users").Child(userID).SetRawJsonValueAsync(json);
+        dbReference = FirebaseDatabase.GetInstance(
+            "https://advanced-technology-5452a-default-rtdb.europe-west1.firebasedatabase.app/"
+        ).RootReference;
     }
 
     public IEnumerator GetName(Action<string> onCallback)
     {
-        var userNameData=dbReference.Child("users").Child(userID).Child("name").GetValueAsync();
+        var userNameData = dbReference
+            .Child("users")
+            .Child(userID)
+            .Child("name")
+            .GetValueAsync();
 
-        yield return new WaitUntil(predicate: () => userNameData.IsCompleted);
+        yield return new WaitUntil(() => userNameData.IsCompleted);
 
-        if(userNameData!=null)
+        if (userNameData.IsFaulted)
         {
-            DataSnapshot snapshot = userNameData.Result;
+            Debug.LogError("Failed to retrieve username: " +
+                userNameData.Exception);
+            yield break;
+        }
 
+        if (userNameData.IsCanceled)
+        {
+            Debug.LogError("Username request was cancelled.");
+            yield break;
+        }
+
+        DataSnapshot snapshot = userNameData.Result;
+
+        if (snapshot.Exists)
+        {
             onCallback.Invoke(snapshot.Value.ToString());
         }
-    }
-
-    public IEnumerator GetMoney(Action<float> onCallback)
-    {
-        var moneyData = dbReference.Child("users").Child(userID).Child("money").GetValueAsync();
-
-        yield return new WaitUntil(predicate: () => moneyData.IsCompleted);
-
-        if (moneyData != null)
+        else
         {
-            float money = float.Parse(moneyData.Result.Value.ToString());
-
-            onCallback.Invoke(money);
+            Debug.LogWarning("No username found for this account.");
         }
     }
 
     public void GetUserInfo()
     {
+        Debug.Log("GetUserInfo called. Current UID: " + userID);
+
+        if (auth.CurrentUser == null || string.IsNullOrEmpty(userID))
+        {
+            Debug.LogWarning("Please log in first!");
+            return;
+        }
+
         StartCoroutine(GetName((string name) =>
         {
-            NameText.text = "Name: "+name;
-
+            NameText.text = "Name: " + name;
         }));
+    }
 
-        StartCoroutine(GetMoney((float money) =>
-        {
-            MoneyText.text = "Current balance: £" +money;
+    public void SetUserID(string id)
+    {
+        userID = id;
 
-        }));
+        Debug.Log("UID assigned to DatabaseManager: " + userID);
+    }
+
+    public void ClearUserInfo()
+    {
+        userID = null;
+        NameText.text = "Name:";
     }
 }

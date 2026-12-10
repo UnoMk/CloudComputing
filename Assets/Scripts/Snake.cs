@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using Unity.VisualScripting;
+using TMPro;
 
 public class Snake : MonoBehaviour
 {
@@ -11,10 +12,21 @@ public class Snake : MonoBehaviour
 
     public Transform segmentPrefab;
 
+    public TMP_Text scoreText;
+    private int score;
+
     private void Start()
     {
         segments = new List<Transform>();
         segments.Add(this.transform);
+
+        score = 0;
+        UpdateScore();
+    }
+
+    private void UpdateScore()
+    {
+        scoreText.text = "Score: " + score;
     }
     private void Update()
     {
@@ -59,6 +71,9 @@ public class Snake : MonoBehaviour
         segments.Clear();
         segments.Add(this.transform);
 
+        score = 0;
+        UpdateScore();
+
         this.transform.position = Vector3.zero;
     }
 
@@ -67,6 +82,9 @@ public class Snake : MonoBehaviour
         if (other.tag == "Food")
         {
             Grow();
+
+            score += 10;
+            UpdateScore();
         }
         else if (other.tag == "Obstacle")
         {

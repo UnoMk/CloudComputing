@@ -7,9 +7,6 @@ public class Snake : MonoBehaviour
 {
     private Vector2 direction = Vector2.right;
 
-    public float moveInterval = 0.1f;
-    private float moveTimer;
-
     private List<Transform> segments;
 
     public Transform segmentPrefab;
@@ -28,13 +25,14 @@ public class Snake : MonoBehaviour
         else if (Keyboard.current.sKey.wasPressedThisFrame) { direction = Vector2.down; }
         else if (Keyboard.current.dKey.wasPressedThisFrame) { direction = Vector2.right; }
         else if (Keyboard.current.aKey.wasPressedThisFrame) { direction = Vector2.left; }
+    }
 
-        moveTimer += Time.deltaTime;
-
-        if (moveTimer < moveInterval)
-            return;
-
-        moveTimer = 0f;
+    private void FixedUpdate()
+    {
+        for (int i = segments.Count - 1; i > 0; i--)
+        {
+            segments[i].position = segments[i - 1].position;
+        }
 
         this.transform.position = new Vector3(
             Mathf.Round(this.transform.position.x) + direction.x,

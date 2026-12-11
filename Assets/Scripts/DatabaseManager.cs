@@ -9,6 +9,7 @@ public class DatabaseManager : MonoBehaviour
 {
     public TMP_Text NameText;
     public TMP_Text HighScoreText;
+    public TMP_Text LeaderboardEntries;
 
     private string userID;
     private DatabaseReference dbReference;
@@ -115,6 +116,8 @@ public class DatabaseManager : MonoBehaviour
         }));
 
         StartCoroutine(GetHighScore());
+
+        StartCoroutine(GetLeaderboard());
     }
 
 
@@ -125,10 +128,11 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log("UID assigned to DatabaseManager: " + userID);
     }
 
-    public void SetMenuTextReferences(TMP_Text nameText, TMP_Text highScoreText)
+    public void SetMenuTextReferences(TMP_Text nameText, TMP_Text highScoreText, TMP_Text leaderboardEntries)
     {
         NameText = nameText;
         HighScoreText = highScoreText;
+        LeaderboardEntries = leaderboardEntries;
     }
 
     public void ClearUserInfo()
@@ -197,12 +201,62 @@ private IEnumerator SaveHighScoreRoutine(int score)
         else
         {
             Debug.Log("New high score saved: " + score);
+            StartCoroutine(UpdateLeaderboard(score));
         }
     }
 }
 
-public void LoadHighScore(Action<int> onCallback)
-{
+    private IEnumerator UpdateLeaderboard(int score)
+    {
+        string currentUserID = userID;
+
+        // Get the player's username
+        var nameData = dbReference
+            .Child("users")
+            .Child(currentUserID)
+            .Child("name")
+            .GetValueAsync();
+
+        yield return new WaitUntil(() => nameData.IsCompleted);
+
+        if (nameData.IsFaulted || nameData.IsCanceled)
+        {
+            Debug.LogError("Failed to retrieve username for leaderboard: " + nameData.Exception);
+            yield break;
+        }
+
+        if (!nameData.Result.Exists)
+        {
+            Debug.LogWarning("No username found for leaderboard entry.");
+            yield break;
+        }
+
+        string playerName = nameData.Result.Value.ToString();
+
+        // Update this player's leaderboard entry
+        var leaderboardUpdate = dbReference
+            .Child("leaderboard")
+            .Child(currentUserID)
+            .UpdateChildrenAsync(new System.Collections.Generic.Dictionary<string, object>
+            {
+            { "name", playerName },
+            { "highScore", score }
+            });
+
+        yield return new WaitUntil(() => leaderboardUpdate.IsCompleted);
+
+        if (leaderboardUpdate.IsFaulted || leaderboardUpdate.IsCanceled)
+        {
+            Debug.LogError("Failed to update leaderboard: " + leaderboardUpdate.Exception);
+        }
+        else
+        {
+            Debug.Log("Leaderboard updated for " + playerName);
+        }
+    }
+
+    public void LoadHighScore(Action<int> onCallback)
+    {
     if (auth.CurrentUser == null || string.IsNullOrEmpty(userID))
     {
         Debug.LogWarning("Cannot load score: no user logged in!");
@@ -210,31 +264,79 @@ public void LoadHighScore(Action<int> onCallback)
     }
 
     StartCoroutine(LoadHighScoreRoutine(onCallback));
-}
-
-private IEnumerator LoadHighScoreRoutine(Action<int> onCallback)
-{
-    var highScoreData = dbReference
-        .Child("users")
-        .Child(userID)
-        .Child("highScore")
-        .GetValueAsync();
-
-    yield return new WaitUntil(() => highScoreData.IsCompleted);
-
-    if (highScoreData.IsFaulted || highScoreData.IsCanceled)
-    {
-        Debug.LogError("Failed to load high score: " + highScoreData.Exception);
-        yield break;
     }
 
-    int highScore = 0;
-
-    if (highScoreData.Result.Exists)
+    private IEnumerator LoadHighScoreRoutine(Action<int> onCallback)
     {
-        highScore = Convert.ToInt32(highScoreData.Result.Value);
+        var highScoreData = dbReference
+            .Child("users")
+            .Child(userID)
+            .Child("highScore")
+            .GetValueAsync();
+
+        yield return new WaitUntil(() => highScoreData.IsCompleted);
+
+        if (highScoreData.IsFaulted || highScoreData.IsCanceled)
+        {
+            Debug.LogError("Failed to load high score: " + highScoreData.Exception);
+            yield break;
+        }
+
+        int highScore = 0;
+
+        if (highScoreData.Result.Exists)
+        {
+            highScore = Convert.ToInt32(highScoreData.Result.Value);
+        }
+
+        onCallback?.Invoke(highScore);
     }
 
-    onCallback?.Invoke(highScore);
-}
+    private IEnumerator GetLeaderboard()
+    {
+        var leaderboardData = dbReference
+            .Child("leaderboard")
+            .OrderByChild("highScore")
+            .LimitToLast(5)
+            .GetValueAsync();
+
+        yield return new WaitUntil(() => leaderboardData.IsCompleted);
+
+        if (leaderboardData.IsFaulted || leaderboardData.IsCanceled)
+        {
+            Debug.LogError("Failed to load leaderboard: " + leaderboardData.Exception);
+            yield break;
+        }
+
+        System.Collections.Generic.List<(string name, int score)> players =
+            new System.Collections.Generic.List<(string, int)>();
+
+        foreach (DataSnapshot player in leaderboardData.Result.Children)
+        {
+            string playerName = player.Child("name").Value?.ToString() ?? "Unknown";
+            int playerScore = 0;
+
+            if (player.Child("highScore").Exists)
+            {
+                playerScore = Convert.ToInt32(player.Child("highScore").Value);
+            }
+
+            players.Add((playerName, playerScore));
+        }
+
+        // Firebase returns the highest scores last, so reverse the order.
+        players.Sort((a, b) => b.score.CompareTo(a.score));
+
+        string leaderboardText = "";
+
+        for (int i = 0; i < players.Count; i++)
+        {
+            leaderboardText += $"{i + 1}. {players[i].name} - {players[i].score}\n";
+        }
+
+        if (LeaderboardEntries != null)
+        {
+            LeaderboardEntries.text = leaderboardText;
+        }
+    }
 }

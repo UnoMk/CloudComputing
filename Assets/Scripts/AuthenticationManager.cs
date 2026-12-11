@@ -17,6 +17,7 @@ public class AuthenticationManager : MonoBehaviour
 
     public TMP_Text NameText;
     public TMP_Text HighScoreText;
+    public TMP_Text LeaderboardEntries;
 
     async void Start()
     {
@@ -51,12 +52,6 @@ public class AuthenticationManager : MonoBehaviour
             string.IsNullOrWhiteSpace(password))
         {
             Debug.LogError("Please fill in all fields!");
-            return;
-        }
-
-        if (password.Length < 6)
-        {
-            Debug.LogError("Password must be at least 6 characters!");
             return;
         }
 
@@ -128,7 +123,7 @@ public class AuthenticationManager : MonoBehaviour
 
             if (databaseManager != null)
             {
-                databaseManager.SetMenuTextReferences(NameText, HighScoreText);
+                databaseManager.SetMenuTextReferences(NameText, HighScoreText, LeaderboardEntries);
                 databaseManager.SetUserID(result.User.UserId);
                 databaseManager.GetUserInfo();
             }
@@ -159,7 +154,7 @@ public class AuthenticationManager : MonoBehaviour
 
             if (databaseManager != null)
             {
-                databaseManager.SetMenuTextReferences(NameText, HighScoreText);
+                databaseManager.SetMenuTextReferences(NameText, HighScoreText, LeaderboardEntries);
                 databaseManager.SetUserID(result.User.UserId);
                 databaseManager.GetUserInfo();
                 Debug.Log("UID passed to DatabaseManager!");
@@ -183,7 +178,7 @@ public class AuthenticationManager : MonoBehaviour
 
         if (databaseManager != null)
         {
-            databaseManager.SetMenuTextReferences(NameText, HighScoreText);
+            databaseManager.SetMenuTextReferences(NameText, HighScoreText, LeaderboardEntries);
         }
 
         auth.SignOut();

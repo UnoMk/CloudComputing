@@ -14,4 +14,9 @@ public class SceneLoader : MonoBehaviour
 
         SceneManager.LoadScene("Game");
     }
+
+    public void LoadMenu()
+    {
+        SceneManager.LoadScene("SampleScene");
+    }
 }

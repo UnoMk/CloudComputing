@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 public class Snake : MonoBehaviour
 {
@@ -70,18 +71,7 @@ public class Snake : MonoBehaviour
             database.SaveHighScore(score);
         }
 
-        for (int i = 1; i < segments.Count; i++)
-        {
-            Destroy(segments[i].gameObject);
-        }
-
-        segments.Clear();
-        segments.Add(this.transform);
-
-        score = 0;
-        UpdateScore();
-
-        this.transform.position = Vector3.zero;
+        SceneManager.LoadScene("SampleScene");
     }
 
     private void OnTriggerEnter2D(Collider2D other)

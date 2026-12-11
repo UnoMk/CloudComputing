@@ -125,11 +125,25 @@ public class DatabaseManager : MonoBehaviour
         Debug.Log("UID assigned to DatabaseManager: " + userID);
     }
 
+    public void SetMenuTextReferences(TMP_Text nameText, TMP_Text highScoreText)
+    {
+        NameText = nameText;
+        HighScoreText = highScoreText;
+    }
+
     public void ClearUserInfo()
     {
         userID = null;
-        NameText.text = "Name:";
-        HighScoreText.text = "High Score:";
+
+        if (NameText != null)
+        {
+            NameText.text = "Name:";
+        }
+
+        if (HighScoreText != null)
+        {
+            HighScoreText.text = "High Score:";
+        }
     }
 
     public void SaveHighScore(int score)

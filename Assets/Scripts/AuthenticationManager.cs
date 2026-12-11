@@ -15,6 +15,9 @@ public class AuthenticationManager : MonoBehaviour
     public TMP_InputField Email;
     public TMP_InputField Passcode;
 
+    public TMP_Text NameText;
+    public TMP_Text HighScoreText;
+
     async void Start()
     {
         var dependencyStatus =
@@ -125,7 +128,9 @@ public class AuthenticationManager : MonoBehaviour
 
             if (databaseManager != null)
             {
+                databaseManager.SetMenuTextReferences(NameText, HighScoreText);
                 databaseManager.SetUserID(result.User.UserId);
+                databaseManager.GetUserInfo();
             }
             else
             {
@@ -154,7 +159,9 @@ public class AuthenticationManager : MonoBehaviour
 
             if (databaseManager != null)
             {
+                databaseManager.SetMenuTextReferences(NameText, HighScoreText);
                 databaseManager.SetUserID(result.User.UserId);
+                databaseManager.GetUserInfo();
                 Debug.Log("UID passed to DatabaseManager!");
             }
             else
@@ -171,10 +178,15 @@ public class AuthenticationManager : MonoBehaviour
 
     public void Logout()
     {
-        auth.SignOut();
-
         DatabaseManager databaseManager =
             FindFirstObjectByType<DatabaseManager>();
+
+        if (databaseManager != null)
+        {
+            databaseManager.SetMenuTextReferences(NameText, HighScoreText);
+        }
+
+        auth.SignOut();
 
         if (databaseManager != null)
         {
